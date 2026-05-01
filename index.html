@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>DPDT Bangladesh | Official Trade Mark Certificate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tinos:ital,wght@0,400;0,700;1,400&family=Poppins:wght@300;400;500;600;700&family=Sacramento&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.17.1/firebase-database-compat.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { background: #0f1720; font-family: 'Poppins', sans-serif; padding: 20px; }
+        body.light-mode { background: #eef2f5; }
+        
+        .sidebar {
+            position: fixed; left: -300px; top: 0; bottom: 0; width: 280px;
+            background: #1e2a3a; z-index: 1000; padding: 30px 20px;
+            border-right: 2px solid #c9a03d; transition: 0.3s; color: white;
+        }
+        body.light-mode .sidebar { background: #ffffff; color: #1e2a3a; }
+        .sidebar.active { left: 0; }
+        .sidebar-item {
+            padding: 12px 18px; margin-bottom: 8px; border-radius: 14px;
+            cursor: pointer; display: flex; align-items: center; gap: 15px;
+        }
+        .sidebar-item.active, .sidebar-item:hover { background: #c9a03d; color: #000; font-weight: bold; }
+        
+        .main-wrapper { max-width: 1400px; margin: auto; }
+        .header-nav {
+            display: flex; justify-content: space-between; align-items: center;
+            background: #1e2a3a; padding: 12px 24px; border-radius: 28px;
+            margin-bottom: 28px; color: white;
+        }
+        body.light-mode .header-nav { background: #ffffff; color: #1e2a3a; }
+        .control-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px; background: #1e2a3a; padding: 28px; border-radius: 32px;
+            margin-bottom: 32px; color: white;
+        }
+        body.light-mode .control-grid { background: #ffffff; color: #1e2a3a; }
+        .input-group { display: flex; flex-direction: column; gap: 6px; }
+        .input-group label { font-size: 11px; font-weight: 700; color: #c9a03d; }
+        input, textarea, select {
+            background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.2);
+            color: inherit; padding: 12px; border-radius: 16px; outline: none; font-size: 14px;
+        }
+        body.light-mode input, body.light-mode textarea, body.light-mode select {
+            background: #f8fafc; border-color: #cbd5e1; color: #1e2a3a;
+        }
+        .btn-premium {
+            background: linear-gradient(105deg, #b8860b, #daa520); color: #000;
+            border: none; padding: 12px 20px; border-radius: 60px;
+            font-weight: bold; cursor: pointer; display: inline-flex; align-items: center; gap: 8px;
+        }
+        .btn-outline {
+            background: transparent; border: 1px solid #c9a03d; color: #c9a03d;
+            padding: 6px 12px; border-radius: 40px; cursor: pointer; font-size: 12px;
+        }
+        .certificate-wrapper {
+            background: #eef2f5; padding: 20px; border-radius: 32px;
+            display: flex;
+            justify-content: center;
+            overflow-x: auto;
+        }
+        
+        /* CERTIFICATE - A4 Size (210mm x 297mm) */
+        .certificate {
+            width: 210mm;
+            min-width: 210mm;
+            height: 297mm;
+            background: white;
+            padding: 12mm 15mm;
+            position: relative;
+            color: #1a202c;
+            font-family: 'Tinos', 'Times New Roman', serif;
+            font-size: 11pt;
+            line-height: 1.45;
+            box-shadow: 0 25px 40px -12px rgba(0,0,0,0.3);
+        }
+        
+        .top-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+        .top-left { width: 30%; font-size: 10pt; font-weight: bold; }
+        .top-center { width: 40%; text-align: center; }
+        .gov-logo { width: 65px; margin-bottom: 5px; }
+        .gov-name { font-size: 9pt; font-weight: 700; text-transform: uppercase; }
+        .dept-name { font-size: 8pt; color: #2d3748; }
+        .dept-address { font-size: 7pt; color: #4a5568; }
+        .top-right { width: 30%; text-align: right; }
+        .serial-badge {
+            font-size: 10pt; font-weight: 600; background: #f8f9fa;
+            padding: 4px 10px; border-radius: 20px; display: inline-block;
+        }
+        .serial-value {
+            font-family: 'Nanum Pen Script', cursive;
+            font-size: 15pt; margin-left: 5px; border-bottom: 1px dotted #333;
+        }
+        
+        .certified-banner {
+            background: linear-gradient(135deg, #0a3d62, #1a4d8f);
+            border-radius: 12px;
+            padding: 10px;
+            margin: 10px 0 15px;
+            text-align: center;
+            color: white;
+        }
+        .certified-banner h4 { font-size: 11pt; letter-spacing: 1px; }
+        .certified-badge { font-size: 9pt; background: #10b981; display: inline-block; padding: 3px 15px; border-radius: 30px; margin-top: 4px; }
+        
+        .main-title {
+            font-size: 13pt; font-weight: 700; text-align: center;
+            margin: 10px 0 15px;
+            text-transform: uppercase;
+        }
+        
+        .tm-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+        }
+        
+        .body-text {
+            margin: 15px 0;
+            text-align: justify;
+            line-height: 1.6;
+        }
+        
+        .brand-section {
+            text-align: center;
+            margin: 15px 0;
+            padding: 15px;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .brand-logo-img { max-width: 150px; max-height: 90px; object-fit: contain; margin-bottom: 10px; }
+        .brand-name-text { font-size: 14pt; font-weight: 700; letter-spacing: 1px; margin-bottom: 5px; color: #1a4d8f; }
+        .contact-email-text { font-size: 10pt; color: #4a5568; }
+        
+        .footer-area {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            margin-top: 20px;
+        }
+        .seal-box { text-align: left; }
+        .seal-text {
+            font-size: 10pt;
+            color: #000000;
+        }
+        .seal-date-blue {
+            font-size: 10pt;
+            font-weight: bold;
+            color: #1a4d8f;
+        }
+        
+        .signature-box { text-align: right; }
+        .sig-hand {
+            font-family: 'Sacramento', cursive;
+            font-size: 22px;
+            border-bottom: 1.5px solid #1a202c;
+            display: inline-block;
+        }
+        .sig-name { font-weight: 700; font-size: 11pt; margin-top: 5px; }
+        .sig-title { font-size: 8pt; color: #4a5568; }
+        
+        .legal-notes {
+            margin-top: 15px;
+            font-size: 7.5pt;
+            text-align: center;
+            color: #4a5568;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 8px;
+            line-height: 1.4;
+        }
+        
+        /* QR Code - EXACTLY: Bottom right, 1.5cm from edges, 2.2cm x 2.2cm */
+        .qr-bottom {
+            position: absolute;
+            bottom: 15mm;
+            right: 15mm;
+            text-align: center;
+            width: 22mm;
+        }
+        .qr-code {
+            display: inline-block;
+            width: 22mm;
+            height: 22mm;
+        }
+        .qr-code canvas, .qr-code img {
+            width: 22mm !important;
+            height: 22mm !important;
+        }
+        .qr-text {
+            font-size: 6pt;
+            color: #718096;
+            margin-top: 3px;
+            font-family: monospace;
+            word-break: break-all;
+            line-height: 1.2;
+        }
+        
+        .full-w { grid-column: 1/-1; }
+        .hidden { display: none !important; }
+        .toast { position: fixed; bottom: 20px; right: 20px; background: #10b981; color: white; padding: 12px 24px; border-radius: 40px; z-index: 2000; display: none; }
+        
+        .data-table { width: 100%; border-collapse: collapse; background: rgba(0,0,0,0.2); border-radius: 24px; }
+        .data-table th, .data-table td { padding: 12px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .data-table th { color: #c9a03d; }
+        .status-active { color: #10b981; font-weight: bold; }
+        .status-expired { color: #ef4444; }
+        
+        .template-selector { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 15px; }
+        #templateSelect { background: #0f1720; border: 1px solid #c9a03d; padding: 8px 15px; border-radius: 30px; color: white; }
+        
+        .share-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7); z-index: 2000; display: none;
+            justify-content: center; align-items: center;
+        }
+        .share-modal-content {
+            background: white; padding: 25px; border-radius: 20px;
+            max-width: 400px; width: 90%; text-align: center;
+        }
+        .share-modal-content input { width: 100%; padding: 10px; margin: 15px 0; border: 1px solid #c9a03d; border-radius: 10px; }
+        
+        .verify-page { min-height: 100vh; background: #f0f2f5; display: flex; justify-content: center; align-items: center; padding: 30px; }
+        .verify-card { max-width: 550px; background: white; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.15); }
+        .verify-header { background: linear-gradient(135deg, #0a3d62, #1a4d8f); padding: 30px; text-align: center; color: white; }
+        .verify-status { display: inline-block; background: #10b981; padding: 8px 20px; border-radius: 40px; margin-top: 15px; font-weight: 600; }
+        .verify-content { padding: 25px; }
+        .verify-info { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; background: #f8fafc; padding: 18px; border-radius: 15px; }
+        .verify-label { font-weight: 700; color: #1a4d8f; }
+        .close-btn { display: block; text-align: center; margin: 20px; background: #1e2a3a; color: white; padding: 10px; border-radius: 40px; text-decoration: none; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-item" onclick="toggleSidebar()"><i class="fas fa-arrow-left"></i> Close</div>
+    <div style="text-align:center; margin:20px 0;"><h3 style="color:#c9a03d;">🇧🇩 DPDT</h3></div>
+    <div class="sidebar-item active" onclick="showSection('gen-sec', this)"><i class="fas fa-edit"></i> Generator</div>
+    <div class="sidebar-item" onclick="showSection('db-sec', this)"><i class="fas fa-database"></i> Database & Verify</div>
+    <div class="sidebar-item" onclick="toggleDarkMode()"><i class="fas fa-moon"></i> Light/Dark</div>
+    <div class="sidebar-item" style="color:#ef9f4b;" onclick="resetAllData()"><i class="fas fa-trash"></i> Delete All</div>
+</div>
+
+<div class="main-wrapper" id="appWrapper">
+    <div class="header-nav">
+        <div><i class="fas fa-bars" style="font-size:24px; cursor:pointer; color:#c9a03d;" onclick="toggleSidebar()"></i></div>
+        <div><h3>TRADE MARK CERTIFICATE GENERATOR</h3><p style="font-size:10px;">Department of Patents, Designs & Trademarks, Bangladesh</p></div>
+        <div><span style="background:#4285F4; border-radius:30px; padding:4px 12px;">☁️ Firebase Connected</span></div>
+    </div>
+
+    <div id="gen-sec" class="app-section">
+        <div class="control-grid">
+            <h3 class="full-w" style="color:#c9a03d;">📋 Certificate Information</h3>
+            <div class="full-w template-selector">
+                <label><i class="fas fa-layer-group"></i> Templates:</label>
+                <select id="templateSelect" onchange="loadTemplate()">
+                    <option value="default">📄 Horizon Media</option>
+                    <option value="sunny">📄 SUNNY POWER</option>
+                    <option value="n57bd">📄 N57BD</option>
+                </select>
+            </div>
+
+            <div class="input-group"><label>TRADE MARK NUMBER</label><input type="text" id="tm_no" value="594939" oninput="renderCert()"></div>
+            <div class="input-group"><label>REGISTRATION DATE</label><input type="text" id="reg_date" value="08/07/2025" oninput="renderCert()"></div>
+            <div class="input-group"><label>EXPIRY DATE</label><input type="text" id="expiry_date" value="08/07/2032" oninput="renderCert()"></div>
+            <div class="input-group"><label>SEAL DATE</label><input type="text" id="seal_date" value="01 OCT 2024" oninput="renderCert()"></div>
+            <div class="input-group"><label>CLASS NUMBER</label><input type="text" id="class_no" value="89" oninput="renderCert()"></div>
+            <div class="input-group full-w"><label>CLASS DETAILS</label><textarea id="class_details" rows="3" oninput="renderCert()">News media, entertainment, educational and cultural content publishing through online platforms.</textarea></div>
+            <div class="input-group full-w"><label>COMPANY NAME</label><input type="text" id="owner" value="HORIZON MEDIA" oninput="renderCert()"></div>
+            <div class="input-group full-w"><label>ADDRESS</label><textarea id="address" rows="2" oninput="renderCert()">4), 17, BAND ROAD, BARISAL-8200, BANGLADESH.</textarea></div>
+            <div class="input-group full-w"><label>BUSINESS TYPE</label><input type="text" id="business_type" value="Service Provider & Merchants" oninput="renderCert()"></div>
+            <div class="input-group full-w"><label>BRAND LOGO IMAGE</label><input type="file" id="logoUpload" accept="image/*"></div>
+            <div class="input-group"><label>LOGO SIZE</label><input type="range" id="logoSize" min="60" max="180" value="100" oninput="renderCert()"></div>
+            <div class="input-group full-w"><label>BRAND NAME</label><input type="text" id="brand_name" value="HORIZON MEDIA" oninput="renderCert()"></div>
+            <div class="input-group full-w"><label>CONTACT EMAIL</label><input type="email" id="contact_email" value="contact@horizonmedia.com" oninput="renderCert()"></div>
+            <div class="input-group"><label>SERIAL NUMBER</label><input type="text" id="serial_no" value="75362" oninput="renderCert()"></div>
+            <div class="input-group"><label>SIGNING OFFICER</label><input type="text" id="officer" value="Md. Munim Hassan" oninput="renderCert()"></div>
+
+            <div class="full-w" style="display:flex; gap:12px; flex-wrap:wrap;">
+                <button class="btn-premium" onclick="downloadJPG()"><i class="fas fa-image"></i> Download JPG</button>
+                <button class="btn-premium" onclick="downloadPDF()"><i class="fas fa-file-pdf"></i> Download PDF</button>
+                <button class="btn-premium" onclick="saveToFirebase()"><i class="fas fa-cloud-upload-alt"></i> Save & Verify</button>
+            </div>
+            <div id="linkContainer" class="full-w hidden" style="background:#d4af3722; border-radius:20px; padding:12px; margin-top:10px; text-align:center;"></div>
+        </div>
+
+        <div class="certificate-wrapper">
+            <div id="certificate" class="certificate"></div>
+        </div>
+    </div>
+
+    <div id="db-sec" class="app-section hidden">
+        <div style="background:#1e2a3a; padding:28px; border-radius:36px; color:white;">
+            <h3 style="color:#c9a03d;"><i class="fas fa-database"></i> Registered Certificates</h3>
+            <input type="text" id="searchInput" placeholder="Search by TM Number..." style="width:100%; margin:15px 0; padding:12px; border-radius:16px; background:#0f1720; border:1px solid #c9a03d; color:white;" oninput="filterRecords()">
+            <button class="btn-outline" onclick="loadFromFirebase()" style="margin-left:10px;">Refresh</button>
+            <div style="overflow-x:auto; margin-top:15px;">
+                <table class="data-table">
+                    <thead><tr><th>TM Number</th><th>Owner</th><th>Reg Date</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="dbList"></tbody>
+                </table>
+            </div>
+            <div id="pagination" style="display:flex; justify-content:center; gap:10px; margin-top:20px;"></div>
+        </div>
+    </div>
+</div>
+
+<div id="shareModal" class="share-modal" onclick="closeModal(event)">
+    <div class="share-modal-content">
+        <h3><i class="fas fa-share-alt"></i> Share Verification Link</h3>
+        <input type="text" id="shareLinkInput" readonly onclick="this.select()">
+        <button class="btn-premium" onclick="copyShareLink()">Copy Link</button>
+        <button class="btn-outline" onclick="closeModal()">Close</button>
+    </div>
+</div>
+<div id="toastMsg" class="toast"></div>
+
+<script>
+    const firebaseConfig = {
+        databaseURL: "https://dpdt-trademark-site-default-rtdb.firebaseio.com/",
+        projectId: "dpdt-trademark-site"
+    };
+    
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    const database = firebase.database();
+
+    let certificateDB = [];
+    let currentPage = 1, rowsPerPage = 10;
+    let currentLogoData = null;
+
+    function showMsg(m) { let t = document.getElementById('toastMsg'); t.innerText = m; t.style.display = 'block'; setTimeout(() => t.style.display = 'none', 3000); }
+    function escapeHtml(str) { if (!str) return ''; return str.replace(/[&<>]/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;' }[m])); }
+    
+    function getVerifyLink(tm) {
+        return `${window.location.origin}${window.location.pathname}?id=${tm}`;
+    }
+    
+    function checkStatus(exp) { 
+        if(!exp) return 'Active'; 
+        let p=exp.split('/'); 
+        if(p.length!==3) return 'Active'; 
+        let ex=new Date(p[2],p[1]-1,p[0]); 
+        return ex>=new Date()?'Active':'Expired'; 
+    }
+
+    function checkUrlVerification() {
+        const params = new URLSearchParams(window.location.search);
+        const id = params.get('id');
+        if (id) {
+            setTimeout(() => {
+                const record = certificateDB.find(r => r.tm_number === id);
+                if (record) {
+                    showVerificationPage(record);
+                } else {
+                    document.body.innerHTML = `
+                        <div style="min-height:100vh; background:#f0f2f5; display:flex; justify-content:center; align-items:center; font-family:'Poppins',sans-serif;">
+                            <div style="background:white; padding:40px; border-radius:20px; text-align:center; max-width:400px;">
+                                <i class="fas fa-times-circle" style="font-size:60px; color:#ef4444;"></i>
+                                <h2 style="margin:20px 0;">Certificate Not Found</h2>
+                                <p>The trademark number <strong>${escapeHtml(id)}</strong> could not be found.</p>
+                                <a href="${window.location.origin}${window.location.pathname}" style="display:inline-block; margin-top:20px; background:#b8860b; color:white; padding:10px 25px; border-radius:40px; text-decoration:none;">Go to Generator</a>
+                            </div>
+                        </div>
+                    `;
+                }
+            }, 500);
+            return true;
+        }
+        return false;
+    }
+
+    function showVerificationPage(record) {
+        let win = window.open('', '_blank');
+        let status = checkStatus(record.expiry_date);
+        let statusColor = status === 'Active' ? '#10b981' : '#ef4444';
+        let statusText = status === 'Active' ? 'ACTIVE' : 'EXPIRED';
+        
+        win.document.write(`<!DOCTYPE html>
+        <html>
+        <head>
+            <title>DPDT Verification | ${escapeHtml(record.tm_number)}</title>
+            <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+            <style>
+                * { margin: 0; padding: 0; box-sizing: border-box; }
+                body { font-family: 'Poppins', sans-serif; background: #eef2f5; min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 30px; margin: 0; }
+                .verify-card { max-width: 550px; width: 100%; background: white; border-radius: 24px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border: 1px solid #e2e8f0; }
+                .gov-banner { background: linear-gradient(135deg, #0a3d62, #1a4d8f); padding: 25px 30px; text-align: center; color: white; border-bottom: 3px solid #c9a03d; }
+                .gov-logo { width: 70px; margin-bottom: 12px; }
+                .gov-banner h1 { font-size: 18px; font-weight: 600; margin-bottom: 5px; }
+                .gov-banner p { font-size: 11px; opacity: 0.85; }
+                .auth-section { padding: 25px 30px 15px 30px; text-align: center; border-bottom: 1px solid #e2e8f0; }
+                .auth-section h2 { font-size: 22px; font-weight: 700; color: #1a4d8f; margin-bottom: 8px; }
+                .auth-section h2 i { color: #10b981; margin-right: 8px; }
+                .auth-section p { font-size: 13px; color: #4a5568; }
+                .dept-box { background: #f8fafc; margin: 20px 30px; padding: 18px 20px; border-radius: 16px; text-align: center; border-left: 4px solid #c9a03d; }
+                .dept-box .gov-full-name { font-weight: 700; font-size: 14px; color: #0a3d62; text-transform: uppercase; }
+                .dept-box .dept-full-name { font-size: 12px; color: #4a5568; margin-top: 5px; }
+                .dept-box .dept-address { font-size: 10px; color: #718096; margin-top: 3px; }
+                .info-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 14px 16px; padding: 0 30px 20px 30px; }
+                .info-label { font-weight: 600; color: #1a4d8f; font-size: 13px; }
+                .info-value { color: #1e293b; font-size: 13px; font-weight: 500; }
+                .status-badge { display: inline-block; padding: 3px 12px; border-radius: 30px; font-size: 11px; font-weight: 600; background: ${statusColor}; color: white; }
+                .sync-date { background: #fef3c7; margin: 10px 30px 20px 30px; padding: 10px 15px; border-radius: 12px; font-size: 11px; color: #92400e; text-align: center; }
+                .return-btn { text-align: center; margin: 0 30px 25px 30px; }
+                .return-btn a { display: inline-flex; align-items: center; gap: 10px; background: #1e2a3a; color: white; text-decoration: none; padding: 10px 28px; border-radius: 40px; font-weight: 600; font-size: 13px; }
+                .return-btn a:hover { background: #c9a03d; color: #000; }
+                .footer { text-align: center; padding: 15px 20px; background: #fafafa; border-top: 1px solid #e2e8f0; font-size: 10px; color: #94a3b8; }
+            </style>
+        </head>
+        <body>
+            <div class="verify-card">
+                <div class="gov-banner">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/8/84/Government_Seal_of_Bangladesh.svg" class="gov-logo" crossorigin="anonymous">
+                    <h1>Government of the People's Republic of Bangladesh</h1>
+                    <p>Department of Patents, Designs & Trade Marks (DPDT)</p>
+                </div>
+                <div class="auth-section">
+                    <h2><i class="fas fa-check-circle"></i> Authentication Confirmed</h2>
+                    <p>This request matches our digital identity.</p>
+                </div>
+                <div class="dept-box">
+                    <div class="gov-full-name">GOVERNMENT OF THE PEOPLE'S REPUBLIC OF BANGLADESH</div>
+                    <div class="dept-full-name">Department of Patents, Designs & Trade Marks</div>
+                    <div class="dept-address">Ministry of Industries, Shilpa Bhaban, 91 Motijheel C/A, Dhaka-1000</div>
+                </div>
+                <div class="info-grid">
+                    <div class="info-label">Reg. Number:</div><div class="info-value"><strong>${escapeHtml(record.tm_number)}</strong></div>
+                    <div class="info-label">Proponent:</div><div class="info-value">${escapeHtml(record.owner_name)}</div>
+                    <div class="info-label">Address:</div><div class="info-value">${escapeHtml(record.address)}</div>
+                    <div class="info-label">Class:</div><div class="info-value">${escapeHtml(record.class_sector)}</div>
+                    <div class="info-label">Reg Date:</div><div class="info-value">${escapeHtml(record.reg_date)}</div>
+                    <div class="info-label">Expiry Date:</div><div class="info-value">${escapeHtml(record.expiry_date)}</div>
+                    <div class="info-label">Status:</div><div class="info-value"><span class="status-badge">${statusText}</span></div>
+                    <div class="info-label">Contact Email:</div><div class="info-value">${escapeHtml(record.contact_email || 'N/A')}</div>
+                </div>
+                <div class="sync-date">
+                    <i class="fas fa-sync-alt"></i> Sync Date: ${new Date().toLocaleString()}
+                </div>
+                <div class="return-btn">
+                    <a href="${window.location.origin}${window.location.pathname}"><i class="fas fa-arrow-left"></i> Return to Main Portal</a>
+                </div>
+                <div class="footer">
+                    <i class="fas fa-copyright"></i> 2023-2027 Department of Patents, Designs & Trade Marks - All rights reserved.
+                </div>
+            </div>
+        </body>
+        </html>`);
+        win.document.close();
+    }
+
+    function renderCert() {
+    let tm = document.getElementById('tm_no').value.trim() || '594939';
+    let reg = document.getElementById('reg_date').value || '08/07/2025';
+    let sealFull = document.getElementById('seal_date').value || '01 OCT 2024';
+    let cls = document.getElementById('class_no').value || '89';
+    let clsDet = document.getElementById('class_details').value || 'News media, entertainment, educational and cultural content publishing through online platforms.';
+    let owner = document.getElementById('owner').value || 'HORIZON MEDIA';
+    let addr = document.getElementById('address').value || '4), 17, BAND ROAD, BARISAL-8200, BANGLADESH.';
+    let businessType = document.getElementById('business_type').value || 'Service Provider & Merchants';
+    let serialVal = document.getElementById('serial_no').value || '75362';
+    let officer = document.getElementById('officer').value || 'Md. Munim Hassan';
+    let brandName = document.getElementById('brand_name').value || 'HORIZON MEDIA';
+    let contactEmail = document.getElementById('contact_email').value || 'contact@horizonmedia.com';
+    let logoData = currentLogoData;
+    let logoSize = document.getElementById('logoSize').value || 100;
+    let vLink = getVerifyLink(tm);
+
+    let bodyText = `Certified that the Trademark of which a representation is an registered in the name of <strong>${escapeHtml(owner)}</strong> has been used in connection with the sale of goods. ${escapeHtml(addr)} A company organized and existing under the laws of Bangladesh. ${escapeHtml(businessType)}. in class <strong>${escapeHtml(cls)}</strong> under No. ${escapeHtml(tm)} as of the date ${escapeHtml(reg)} in respect of Class: <strong>CLASS ${escapeHtml(cls)} – ${escapeHtml(clsDet)}</strong>. and all other services included in class-${escapeHtml(cls)}.`;
+
+    let legalText = `Registration is for 7 (Seven) years from the above-mentioned filing date and may then be renewed for a period of 10 years and also at the expiration of each period of 10 (Ten) years thereafter (See section 22 of the Trade Marks Act, 2009). This certificate is not for use in legal proceedings or for obtaining registration abroad. Note: Upon any change of ownership of this Trade Mark or change in address, application should at once be made to Director General for the change.`;
+
+    let html = `
+        <div class="top-section">
+            <div class="top-left">TMR-1 Form</div>
+            <div class="top-center">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/8/84/Government_Seal_of_Bangladesh.svg" class="gov-logo" crossorigin="anonymous">
+                <div class="gov-name">GOVERNMENT OF THE PEOPLE'S REPUBLIC OF BANGLADESH</div>
+                <div class="dept-name">Department of Patents, Designs & Trade Marks</div>
+                <div class="dept-address">Ministry of Industries, Shilpa Bhaban, Dhaka-1000.</div>
+            </div>
+            <div class="top-right">
+                <div class="serial-badge">Serial No: <span class="serial-value">${escapeHtml(serialVal)}</span></div>
+            </div>
+        </div>
+        
+        <div class="certified-banner">
+            <h4>CERTIFIED RECORD</h4>
+            <div class="certified-badge">VERIFIED AUTHENTICITY OF BANGLADESH GOVERNMENT</div>
+        </div>
+        
+        <div class="main-title">Certificate of Registration of Trademark [Rule 30(1)]</div>
+        
+        <div class="tm-row">
+            <div><strong>Trademark No. ${escapeHtml(tm)}</strong></div>
+            <div><strong>Date: ${escapeHtml(reg)}</strong></div>
+        </div>
+        
+        <div class="body-text">${bodyText}</div>
+        
+        <div class="brand-section">
+            ${logoData ? `<img src="${logoData}" class="brand-logo-img" style="max-width:${logoSize}px;"><br>` : ''}
+            <div class="brand-name-text">${escapeHtml(brandName)}</div>
+            <div class="contact-email-text">${escapeHtml(contactEmail)}</div>
+        </div>
+        
+        <div class="footer-area">
+            <div class="seal-box">
+                <div class="seal-text">Sealed at my direction this <span class="seal-date-blue">${escapeHtml(sealFull)}</span></div>
+            </div>
+            <div class="signature-box">
+                <div class="sig-hand">${escapeHtml(officer)}</div>
+                <div class="sig-name">${escapeHtml(officer)}</div>
+                <div class="sig-title">Director General / Deputy Registrar<br>Department of Patents, Designs and Trademarks</div>
+            </div>
+        </div>
+        
+        <div class="legal-notes">${legalText}</div>
+        
+        <!-- QR Code - Bottom right corner, 15mm from edges, 22mm x 22mm -->
+        <div class="qr-bottom">
+            <div id="qrCodeHere" class="qr-code"></div>
+            <div class="qr-text">Verify at: ${vLink}</div>
+        </div>
+    `;
+    document.getElementById('certificate').innerHTML = html;
+    let qrDiv = document.getElementById('qrCodeHere');
+    if(qrDiv) { qrDiv.innerHTML = ""; new QRCode(qrDiv, { text: vLink, width: 80, height: 80 }); }
+    // Force exact size 22mm x 22mm
+    setTimeout(() => {
+        let canvas = qrDiv.querySelector('canvas');
+        if(canvas) {
+            canvas.style.width = '22mm';
+            canvas.style.height = '22mm';
+        }
+    }, 50);
+}
+    document.getElementById('logoUpload').addEventListener('change', function(e) {
+        if(e.target.files[0]) {
+            let reader = new FileReader();
+            reader.onload = ev => { currentLogoData = ev.target.result; renderCert(); showMsg('Logo uploaded'); };
+            reader.readAsDataURL(e.target.files[0]);
+        }
+    });
+
+    async function downloadJPG() {
+        let el = document.getElementById('certificate');
+        try {
+            let canvas = await html2canvas(el, { scale: 3, useCORS: true, backgroundColor: 'white' });
+            let a = document.createElement('a');
+            a.href = canvas.toDataURL('image/jpeg',0.95);
+            a.download = `TM_${document.getElementById('tm_no').value.trim()}.jpg`;
+            a.click();
+            showMsg('JPG saved');
+        } catch(e) { showMsg('JPG error'); }
+    }
+    
+    async function downloadPDF() {
+        let el = document.getElementById('certificate');
+        try {
+            let canvas = await html2canvas(el, { scale: 3, useCORS: true, backgroundColor: 'white' });
+            let { jsPDF } = window.jspdf;
+            let pdf = new jsPDF('p','mm','a4');
+            pdf.addImage(canvas.toDataURL('image/jpeg',0.95), 'JPEG', 0,0,210,297);
+            pdf.save(`TM_${document.getElementById('tm_no').value.trim()}.pdf`);
+            showMsg('PDF saved');
+        } catch(e) { showMsg('PDF error'); }
+    }
+
+    function saveToFirebase() {
+        let tm = document.getElementById('tm_no').value.trim();
+        if(!tm){ showMsg('Enter TM number'); return; }
+        let record = {
+            tm_number: tm, reg_date: document.getElementById('reg_date').value,
+            expiry_date: document.getElementById('expiry_date').value,
+            seal_date: document.getElementById('seal_date').value,
+            class_sector: document.getElementById('class_no').value,
+            class_details: document.getElementById('class_details').value,
+            owner_name: document.getElementById('owner').value,
+            address: document.getElementById('address').value,
+            business_type: document.getElementById('business_type').value,
+            serial_no: document.getElementById('serial_no').value,
+            brand_name: document.getElementById('brand_name').value,
+            contact_email: document.getElementById('contact_email').value,
+            officer: document.getElementById('officer').value,
+            logo_data: currentLogoData, saved_at: new Date().toLocaleString()
+        };
+        database.ref('trademarks/'+tm).set(record).then(() => {
+            showMsg(`✅ ${tm} saved to Firebase`);
+            loadFromFirebase();
+            let link = getVerifyLink(tm);
+            document.getElementById('linkContainer').innerHTML = `<strong>Verification Link:</strong> <code>${link}</code><br><button class="btn-outline" onclick="shareLink('${link}')">Share Link</button> <button class="btn-outline" onclick="testVerify('${tm}')">Test Verify</button>`;
+            document.getElementById('linkContainer').classList.remove('hidden');
+        }).catch(err => showMsg('Error: '+err.message));
+    }
+
+    function testVerify(tm) { window.open(getVerifyLink(tm), '_blank'); }
+    function shareLink(link) { document.getElementById('shareLinkInput').value = link; document.getElementById('shareModal').style.display = 'flex'; }
+    function copyShareLink() { let inp = document.getElementById('shareLinkInput'); inp.select(); document.execCommand('copy'); showMsg('Link copied'); }
+    function closeModal(e) { if(!e || e.target===document.getElementById('shareModal') || e.target.classList?.contains('btn-outline')) document.getElementById('shareModal').style.display='none'; }
+
+    function loadFromFirebase() {
+        database.ref('trademarks').once('value').then(snap => {
+            let data = snap.val();
+            certificateDB = data ? Object.values(data) : [];
+            certificateDB.sort((a,b)=>(b.saved_at||'').localeCompare(a.saved_at||''));
+            loadRecordsToTable();
+            showMsg(`${certificateDB.length} records loaded`);
+            checkUrlVerification();
+        }).catch(err=>{ console.warn(err); loadRecordsToTable(); showMsg('Firebase error, using local data'); });
+    }
+
+    function loadRecordsToTable() {
+        let search = document.getElementById('searchInput')?.value.toLowerCase() || '';
+        let filtered = certificateDB.filter(r => r.tm_number.toLowerCase().includes(search) || r.owner_name.toLowerCase().includes(search));
+        let total = Math.ceil(filtered.length/rowsPerPage);
+        if(currentPage>total && total>0) currentPage=total;
+        let start = (currentPage-1)*rowsPerPage;
+        let paginated = filtered.slice(start, start+rowsPerPage);
+        let tbody = document.getElementById('dbList');
+        if(!tbody) return;
+        tbody.innerHTML = paginated.map(r => {
+            let stat = checkStatus(r.expiry_date);
+            let link = getVerifyLink(r.tm_number);
+            return `<tr>
+                <td><strong>${escapeHtml(r.tm_number)}</strong>${r.logo_data ? ' 🖼️' : ''}</td>
+                <td>${escapeHtml(r.owner_name).substring(0,30)}</div></td>
+                <td>${escapeHtml(r.reg_date)}</div></td>
+                <td class="status-${stat==='Active'?'active':'expired'}">${stat}</td>
+                <td><button class="btn-outline" onclick="testVerify('${escapeHtml(r.tm_number)}')">Verify</button> <button class="btn-outline" onclick="shareLink('${link}')">Share</button> <button class="btn-outline" onclick="editRecord('${escapeHtml(r.tm_number)}')">Edit</button> <button class="btn-outline" style="border-color:#ef4444;color:#ef4444;" onclick="deleteRecord('${escapeHtml(r.tm_number)}')">Del</button></td>
+            </tr>`;
+        }).join('');
+        let pdiv = document.getElementById('pagination');
+        if(pdiv) pdiv.innerHTML = `<button class="btn-outline" ${currentPage<=1?'disabled':''} onclick="changePage(-1)">◀ Prev</button> <span>${currentPage}/${total||1}</span> <button class="btn-outline" ${currentPage>=total?'disabled':''} onclick="changePage(1)">Next ▶</button>`;
+    }
+    function changePage(d) { currentPage+=d; loadRecordsToTable(); }
+    function filterRecords() { currentPage=1; loadRecordsToTable(); }
+    function editRecord(tm) {
+        let rec = certificateDB.find(r => r.tm_number === tm);
+        if(rec){
+            document.getElementById('tm_no').value = rec.tm_number;
+            document.getElementById('reg_date').value = rec.reg_date;
+            document.getElementById('expiry_date').value = rec.expiry_date || '';
+            document.getElementById('seal_date').value = rec.seal_date || '01 OCT 2024';
+            document.getElementById('class_no').value = rec.class_sector;
+            document.getElementById('class_details').value = rec.class_details || '';
+            document.getElementById('owner').value = rec.owner_name;
+            document.getElementById('address').value = rec.address || '';
+            document.getElementById('business_type').value = rec.business_type || '';
+            document.getElementById('serial_no').value = rec.serial_no || '';
+            document.getElementById('brand_name').value = rec.brand_name || '';
+            document.getElementById('contact_email').value = rec.contact_email || '';
+            document.getElementById('officer').value = rec.officer || 'Md. Munim Hassan';
+            currentLogoData = rec.logo_data || null;
+            document.getElementById('logoUpload').value = '';
+            renderCert();
+            showSection('gen-sec', document.querySelector('.sidebar-item.active'));
+            showMsg('Edit mode');
+        }
+    }
+    function deleteRecord(tm) { if(confirm('Delete?')) database.ref('trademarks/'+tm).remove().then(()=>loadFromFirebase()); }
+    function resetAllData() { if(confirm('Delete all?')) database.ref('trademarks').remove().then(()=>loadFromFirebase()); }
+
+    const templates = {
+        default:{ tm_no:"594939", reg_date:"08/07/2025", expiry_date:"08/07/2032", seal_date:"01 OCT 2024", class_no:"89", class_details:"News media, entertainment, educational and cultural content publishing through online platforms.", owner:"HORIZON MEDIA", address:"4), 17, BAND ROAD, BARISAL-8200, BANGLADESH.", business_type:"Service Provider & Merchants", serial_no:"75362", brand_name:"HORIZON MEDIA", contact_email:"contact@horizonmedia.com", officer:"Md. Munim Hassan" },
+        sunny:{ tm_no:"594939", reg_date:"08/07/2025", expiry_date:"08/07/2032", seal_date:"12 DEC 2025", class_no:"89", class_details:"News media, entertainment, educational content publishing", owner:"SUNNY POWER", address:"4), 17, BAND ROAD, BANGLADESH.", business_type:"Service Provider", serial_no:"88241", brand_name:"SUNNY POWER", contact_email:"sunnypower@gmail.com", officer:"Md. Abdur Rouf" },
+        n57bd:{ tm_no:"253500", reg_date:"19/11/2020", expiry_date:"19/11/2027", seal_date:"01 OCT 2024", class_no:"41", class_details:"Sports and cultural activities", owner:"N57BD", address:"Office No: 321 & 324, Satmosjid Supermarket, Dhaka.", business_type:"Service Provider", serial_no:"75362", brand_name:"N57BD", contact_email:"n57bd@gmail.com", officer:"Md. Munim Hassan" }
+    };
+    function loadTemplate() {
+        let d = templates[document.getElementById('templateSelect').value];
+        if(d){
+            document.getElementById('tm_no').value=d.tm_no; document.getElementById('reg_date').value=d.reg_date; document.getElementById('expiry_date').value=d.expiry_date;
+            document.getElementById('seal_date').value=d.seal_date;
+            document.getElementById('class_no').value=d.class_no; document.getElementById('class_details').value=d.class_details;
+            document.getElementById('owner').value=d.owner; document.getElementById('address').value=d.address;
+            document.getElementById('business_type').value=d.business_type;
+            document.getElementById('serial_no').value=d.serial_no; document.getElementById('brand_name').value=d.brand_name;
+            document.getElementById('contact_email').value=d.contact_email;
+            document.getElementById('officer').value=d.officer;
+            currentLogoData=null; document.getElementById('logoUpload').value=''; renderCert(); showMsg('Template loaded');
+        }
+    }
+
+    function toggleDarkMode() { document.body.classList.toggle('light-mode'); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+    function showSection(id,el) {
+        document.querySelectorAll('.app-section').forEach(s=>s.classList.add('hidden'));
+        document.getElementById(id).classList.remove('hidden');
+        document.querySelectorAll('.sidebar-item').forEach(i=>i.classList.remove('active'));
+        if(el) el.classList.add('active');
+        if(id==='db-sec') loadFromFirebase();
+    }
+
+    window.onload = () => { renderCert(); loadFromFirebase(); };
+    window.renderCert = renderCert; window.downloadJPG = downloadJPG; window.downloadPDF = downloadPDF;
+    window.saveToFirebase = saveToFirebase; window.loadTemplate = loadTemplate; window.toggleSidebar = toggleSidebar;
+    window.toggleDarkMode = toggleDarkMode; window.showSection = showSection; window.testVerify = testVerify;
+    window.shareLink = shareLink; window.copyShareLink = copyShareLink; window.closeModal = closeModal;
+    window.deleteRecord = deleteRecord; window.resetAllData = resetAllData; window.changePage = changePage;
+    window.filterRecords = filterRecords; window.loadFromFirebase = loadFromFirebase; window.editRecord = editRecord;
+</script>
+</body>
+</html>
